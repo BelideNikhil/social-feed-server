@@ -1,7 +1,11 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
-import { User } from "../models/auth.model.js";
 import { cookieConfig } from "../config/cookie.config.js";
+import {
+  createUser,
+  findByEmail,
+  getUserDetails,
+} from "../models/auth.model.js";
 
 // bcryct.hash() to encrypt password
 // bcrypt.compare() to compare password and hashedPassword
@@ -10,9 +14,9 @@ export async function signupController(req, res) {
   try {
     const { name, email, password } = req.body;
     const hashedPassword = await bcrypt.hash(password, 12);
-    const data = await User.create({ name, email, password: hashedPassword });
+    const data = await createUser(name, hashedPassword, email);
 
-    const token = jwt.sign({ id: data._id }, process.env.JWT_SECRET, {
+    const token = jwt.sign({ id: data.id }, process.env.JWT_SECRET, {
       expiresIn: "12h",
     });
     res
@@ -24,7 +28,7 @@ export async function signupController(req, res) {
         user: {
           name,
           email,
-          id: data?._id,
+          id: data?.id,
         },
       });
   } catch (error) {
@@ -41,13 +45,13 @@ export async function signupController(req, res) {
 export async function loginController(req, res) {
   try {
     const { email, password } = req.body;
-    const isFound = await User.findOne({ email });
+    const isFound = await findByEmail(email);
     // Email check
     if (!isFound) {
       return res.status(401).json({ success: false, message: "Invalid email" });
     }
     // Password check
-    const isMatch = await bcrypt.compare(password, isFound.password);
+    const isMatch = await bcrypt.compare(password, isFound.password_hash);
     if (!isMatch) {
       return res
         .status(401)
@@ -55,7 +59,7 @@ export async function loginController(req, res) {
     }
     console.log("isFound", isFound);
     //
-    const token = jwt.sign({ id: isFound._id }, process.env.JWT_SECRET, {
+    const token = jwt.sign({ id: isFound.id }, process.env.JWT_SECRET, {
       expiresIn: "12h",
     });
     res
@@ -67,7 +71,7 @@ export async function loginController(req, res) {
         user: {
           name: isFound?.name,
           email: isFound?.email,
-          id: isFound?._id,
+          id: isFound?.id,
         },
       });
   } catch (error) {
@@ -78,15 +82,15 @@ export async function loginController(req, res) {
 
 export async function getUserController(req, res) {
   try {
-    const user = await User.findById(req.user.id);
-    if (!user) req.status(401).json({ message: "User not found" });
+    const user = await getUserDetails(req.user.id);
+    if (!user) res.status(401).json({ message: "User not found" });
     //
-    res.status(200).json({
+    return res.status(200).json({
       message: "User has been verified.",
       user: {
         name: user?.name,
         email: user?.email,
-        id: user?._id,
+        id: user?.id,
       },
       success: true,
     });

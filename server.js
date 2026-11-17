@@ -1,8 +1,7 @@
+import "./src/config/env.config.js";
 import dns from "node:dns";
-import { configDotenv } from "dotenv";
 import { app } from "./src/app.js";
 import cors from "cors";
-import { connectWithDb } from "./src/db/db.js";
 import { postRouter } from "./src/routes/post.routes.js";
 import express from "express";
 import cookieParser from "cookie-parser";
@@ -13,12 +12,7 @@ import { cloudinaryConfigConnect } from "./src/config/cloudinary.js";
 // Force Node to use Google's DNS instead of your router/ISP
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
-configDotenv({
-  path: ".env.local",
-});
 cloudinaryConfigConnect();
-
-connectWithDb();
 
 // MIDDLEWARE
 app.use(helmet()); // This adds approx 15 security headers to protect our server
